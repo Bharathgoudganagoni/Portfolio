@@ -1,10 +1,14 @@
 import React from "react";
 import { FaEnvelope, FaLinkedin, FaInstagram } from "react-icons/fa";
 import { SiThreads } from "react-icons/si";
+import FooterNameParticles from "./FooterNameParticles";
 
 export default function Footer() {
   return (
     <footer className="footer-container">
+      {/* Interactive Grainy Particle Name Above Footer Details */}
+      <FooterNameParticles />
+
       <div className="footer-inner">
         <div className="footer-left">
           <span className="footer-brand">Ganagoni Bharath Goud</span>

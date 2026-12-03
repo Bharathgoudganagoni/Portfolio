@@ -1,0 +1,49 @@
+/* ==========================================================================
+   INTERACTIVE FOOTER PARTICLE NAME STAGE
+   Transparent over existing portfolio background, normal cursor,
+   grainy light-grey BHARATH GOUD dots that extract on hover/touch.
+   ========================================================================== */
+
+.footer-particles-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(160px, 20vw, 250px);
+  background: transparent;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  margin-bottom: 12px;
+}
+
+.footer-particles-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+}
+
+/* Screen-reader only label for accessibility */
+.footer-particles-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 1024px) {
+  .footer-particles-stage {
+    height: clamp(140px, 20vw, 195px);
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-particles-stage {
+    height: clamp(105px, 24vw, 145px);
+  }
+}

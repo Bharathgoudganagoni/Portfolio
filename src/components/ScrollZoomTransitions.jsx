@@ -10,26 +10,23 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * ScrollZoomTransitions
  *
- * Architecture: Scrub-based cinematic 3D zoom on natural-flow sections.
- *
- * Each section panel retains its natural document position (position: relative).
- * As the user scrolls between panels, GSAP ScrollTrigger scrubs:
- *   - Outgoing panel: scale ↓, translateZ ↓ (recedes into depth), opacity ↓
- *   - Incoming panel: scale ↑, translateZ ↑ (emerges from depth), opacity ↑
- *
- * No full page-pin so tall sections remain scrollable. Smooth reverse scrolling works.
- * Compatible with React 18 StrictMode — gsap.context() cleanup is properly called.
- *
- * Config: Adjust all values in src/config/scrollZoomConfig.js without touching this file.
+ * Glitch-free dual-layer architecture:
+ * - Outer `.scroll-zoom-panel` remains untransformed in normal document flow,
+ *   providing rock-solid trigger bounds that never shift when children scale.
+ * - `.scroll-zoom-enter` handles ONLY the incoming transition (for index > 0).
+ * - `.scroll-zoom-exit` handles ONLY the outgoing transition (for index < last).
+ * - Uses localized transformPerspective per section so sections never get pulled
+ *   toward the full-page midpoint.
  */
 export default function ScrollZoomTransitions({ children, onActiveSectionChange }) {
   const containerRef = useRef(null);
   const panelRefs = useRef([]);
+  const enterRefs = useRef([]);
+  const exitRefs = useRef([]);
 
   const panelChildren = React.Children.toArray(children).filter(Boolean);
 
   useLayoutEffect(() => {
-    // Respect prefers-reduced-motion — accessibility fallback
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) return;
 
@@ -39,92 +36,104 @@ export default function ScrollZoomTransitions({ children, onActiveSectionChange 
 
     if (!container || numPanels < 2) return;
 
-    // Pick responsive config
     const isMobile = window.innerWidth <= SCROLL_ZOOM_CONFIG.mobileBreakpoint;
     const activeCfg = isMobile ? SCROLL_ZOOM_CONFIG.mobile : SCROLL_ZOOM_CONFIG;
 
-    const outScale = activeCfg.outgoing.scale;
-    const outZ = activeCfg.outgoing.translateZ;
-    const outOpacity = activeCfg.outgoing.opacity;
+    const outScale = Math.max(0.84, activeCfg.outgoing.scale);
+    const outZ = Math.max(-140, activeCfg.outgoing.translateZ);
+    const outOpacity = Math.max(0.42, activeCfg.outgoing.opacity);
 
-    const inStartScale = activeCfg.incoming.startScale;
-    const inStartZ = activeCfg.incoming.startTranslateZ;
-    const inStartOpacity = activeCfg.incoming.startOpacity;
+    const inStartScale = Math.max(0.84, activeCfg.incoming.startScale);
+    const inStartZ = Math.max(-140, activeCfg.incoming.startTranslateZ);
+    const inStartOpacity = Math.max(0.42, activeCfg.incoming.startOpacity);
 
-    // perspectiveValue for per-element transform perspective (reinforces CSS perspective)
-    const perspectiveValue = parseInt(isMobile ? "800" : "1200", 10);
+    const perspectiveValue = isMobile ? 900 : 1200;
+    const scrubAmount = 0.55;
 
     const ctx = gsap.context(() => {
-      for (let i = 0; i < numPanels - 1; i++) {
-        const currentPanel = panels[i];
-        const nextPanel = panels[i + 1];
+      panels.forEach((panel, i) => {
+        const enterEl = enterRefs.current[i];
+        const exitEl = exitRefs.current[i];
 
-        // ── OUTGOING ─────────────────────────────────────────────────────────
-        // Current section scales down and recedes as the user scrolls it out
-        ScrollTrigger.create({
-          trigger: currentPanel,
-          start: "bottom 80%",   // section bottom crosses 80% from viewport top
-          end: "bottom 5%",      // section exits almost completely
-          scrub: SCROLL_ZOOM_CONFIG.scrub || 1,
-          invalidateOnRefresh: true,
-          animation: gsap.fromTo(
-            currentPanel,
+        // ── INCOMING (skip Hero at i === 0) ────────────────────────────────
+        if (i > 0 && enterEl) {
+          gsap.fromTo(
+            enterEl,
+            {
+              scale: inStartScale,
+              z: inStartZ,
+              opacity: inStartOpacity,
+              transformPerspective: perspectiveValue,
+              transformOrigin: "50% 15%",
+            },
             {
               scale: 1,
               z: 0,
               opacity: 1,
               transformPerspective: perspectiveValue,
+              transformOrigin: "50% 15%",
+              ease: "none",
+              scrollTrigger: {
+                trigger: panel,
+                start: "top 92%",
+                end: "top 32%",
+                scrub: scrubAmount,
+                invalidateOnRefresh: true,
+                onEnter: () => {
+                  if (onActiveSectionChange) onActiveSectionChange(i);
+                },
+                onEnterBack: () => {
+                  if (onActiveSectionChange) onActiveSectionChange(i - 1);
+                },
+              },
+            }
+          );
+        }
+
+        // ── OUTGOING (skip last panel before Footer) ───────────────────────
+        if (i < numPanels - 1 && exitEl) {
+          gsap.fromTo(
+            exitEl,
+            {
+              scale: 1,
+              z: 0,
+              opacity: 1,
+              transformPerspective: perspectiveValue,
+              transformOrigin: "50% 85%",
             },
             {
               scale: outScale,
               z: outZ,
               opacity: outOpacity,
               transformPerspective: perspectiveValue,
+              transformOrigin: "50% 85%",
               ease: "none",
+              immediateRender: false,
+              scrollTrigger: {
+                trigger: panel,
+                start: "bottom 68%",
+                end: "bottom 5%",
+                scrub: scrubAmount,
+                invalidateOnRefresh: true,
+              },
             }
-          ),
-        });
-
-        // ── INCOMING ─────────────────────────────────────────────────────────
-        // Next section emerges from depth as it enters viewport
-        ScrollTrigger.create({
-          trigger: nextPanel,
-          start: "top 85%",     // next section just starts entering viewport
-          end: "top 15%",       // next section is well into viewport
-          scrub: SCROLL_ZOOM_CONFIG.scrub || 1,
-          invalidateOnRefresh: true,
-          animation: gsap.fromTo(
-            nextPanel,
-            {
-              scale: inStartScale,
-              z: inStartZ,
-              opacity: inStartOpacity,
-              transformPerspective: perspectiveValue,
-            },
-            {
-              scale: 1,
-              z: 0,
-              opacity: 1,
-              transformPerspective: perspectiveValue,
-              ease: "none",
-            }
-          ),
-          onEnter: () => {
-            if (onActiveSectionChange) onActiveSectionChange(i + 1);
-          },
-          onEnterBack: () => {
-            if (onActiveSectionChange) onActiveSectionChange(i);
-          },
-        });
-      }
+          );
+        }
+      });
     }, container);
 
+    // Refresh ScrollTrigger once fonts/images finish settling
+    const refreshTimer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 250);
+
     return () => {
+      clearTimeout(refreshTimer);
       ctx.revert();
     };
   }, [panelChildren.length, onActiveSectionChange]);
 
-  // Expose global navigation helper so SideNav/Hero "Explore Journey" button can jump sections
+  // Expose global navigation helper for SideNav / Hero CTA
   useEffect(() => {
     window.__portfolioScrollToSection = (index) => {
       const panels = panelRefs.current.filter(Boolean);
@@ -141,22 +150,24 @@ export default function ScrollZoomTransitions({ children, onActiveSectionChange 
   }, [panelChildren.length]);
 
   return (
-    <div
-      className="scroll-zoom-stage"
-      ref={containerRef}
-      style={{
-        perspective: SCROLL_ZOOM_CONFIG.perspective,
-        perspectiveOrigin: "50% 50%",
-        WebkitPerspective: SCROLL_ZOOM_CONFIG.perspective,
-      }}
-    >
+    <div className="scroll-zoom-stage" ref={containerRef}>
       {panelChildren.map((child, index) => (
         <div
           key={index}
           className={`scroll-zoom-panel panel-index-${index}`}
           ref={(el) => (panelRefs.current[index] = el)}
         >
-          {child}
+          <div
+            className="scroll-zoom-enter"
+            ref={(el) => (enterRefs.current[index] = el)}
+          >
+            <div
+              className="scroll-zoom-exit"
+              ref={(el) => (exitRefs.current[index] = el)}
+            >
+              {child}
+            </div>
+          </div>
         </div>
       ))}
     </div>
