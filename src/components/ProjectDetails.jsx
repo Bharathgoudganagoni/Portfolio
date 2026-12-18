@@ -2,6 +2,22 @@ import React from "react";
 import { useParams, Link } from "react-router-dom";
 
 const projectData = {
+  sportassist: {
+    title: "SportAssist AI — Multi-Store Support Platform",
+    description:
+      "Multi-store AI customer support SaaS platform featuring Head Office & Store Manager portals, PostgreSQL + pgvector RAG knowledge bases, Google Gemini integration, and live bilingual customer chat.",
+    tech: "React 19 · TypeScript · Node.js · Express · PostgreSQL · pgvector · Prisma · Gemini AI",
+    images: [`${import.meta.env.BASE_URL}images/sportassist.png`],
+    link: "https://sportassist-frontend.vercel.app/chat/decathlon-hyderabad"
+  },
+  uiuxcritic: {
+    title: "AI UI/UX Critic & Redesign Studio",
+    description:
+      "Full-stack AI UI/UX analysis and redesign platform with automated layout, contrast, hierarchy, and WCAG audits, interactive Before/After Redesign Studio, and React + CSS code export.",
+    tech: "React 19 · Node.js · Express · Python FastAPI · Ollama · PostgreSQL · Prisma",
+    images: [`${import.meta.env.BASE_URL}images/uiux-critic.png`],
+    link: "https://uiux-analyzer.vercel.app/"
+  },
   spotify: {
     title: "Spotify Clone",
     description:

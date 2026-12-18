@@ -76,7 +76,7 @@ export default function ScrollZoomTransitions({ children, onActiveSectionChange 
               scrollTrigger: {
                 trigger: panel,
                 start: "top 92%",
-                end: "top 32%",
+                end: i === numPanels - 1 ? "top 65%" : "top 32%",
                 scrub: scrubAmount,
                 invalidateOnRefresh: true,
                 onEnter: () => {

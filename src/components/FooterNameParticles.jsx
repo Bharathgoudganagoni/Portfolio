@@ -85,8 +85,12 @@ export default function FooterNameParticles() {
         chars.reduce((sum, ch) => sum + offCtx.measureText(ch).width, 0) +
         refTracking * (chars.length - 1);
 
-      const targetMaxWidth = width < 640 ? width * 0.96 : width * 0.94;
-      fontSize = Math.max(26, Math.min(144, Math.floor((refSize * targetMaxWidth) / refWidth)));
+      const targetMaxWidth = width < 640 ? width * 0.96 : width * 0.96;
+      const maxByHeight = Math.floor(height * 0.78);
+      fontSize = Math.max(
+        26,
+        Math.min(148, maxByHeight, Math.floor((refSize * targetMaxWidth) / refWidth))
+      );
       const tracking = fontSize * 0.045;
       interactionRadius = Math.max(42, Math.min(82, fontSize * 0.62));
 
